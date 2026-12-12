@@ -1,5 +1,5 @@
 
 using System.Reflection;
 
-[assembly: AssemblyVersion("7.7.9809.37492")]
+[assembly: AssemblyVersion("7.8.9842.14767")]
 

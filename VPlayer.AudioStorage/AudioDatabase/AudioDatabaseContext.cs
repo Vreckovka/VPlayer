@@ -80,20 +80,33 @@ namespace VPlayer.AudioStorage.AudioDatabase
     #endregion Properties
 
 
+    public const string DatabaseFileName = "VPlayerDatabase.db";
+
+    public const string BenchmarkDirectoryVariable = "VPLAYER_BENCHMARK_DIRECTORY";
+
+    /// <summary>Folder holding the library database: %APPDATA%\VPlayer, or the benchmark fixture folder.</summary>
+    public static string DatabaseDirectory
+    {
+      get
+      {
+        var directory = Environment.GetEnvironmentVariable(BenchmarkDirectoryVariable);
+
+        return string.IsNullOrWhiteSpace(directory)
+          ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VPlayer")
+          : Path.GetFullPath(directory);
+      }
+    }
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
-      var directory = Environment.GetEnvironmentVariable("VPLAYER_BENCHMARK_DIRECTORY");
-      if (string.IsNullOrWhiteSpace(directory))
-        directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VPlayer");
-      else
-        directory = Path.GetFullPath(directory);
+      var directory = DatabaseDirectory;
 
       if (!Directory.Exists(directory))
       {
         Directory.CreateDirectory(directory);
       }
 
-      optionsBuilder.UseSqlite($"Data Source={directory}\\VPlayerDatabase.db;");
+      optionsBuilder.UseSqlite($"Data Source={Path.Combine(directory, DatabaseFileName)};");
 
       optionsBuilder.EnableSensitiveDataLogging();
       if(VPLayer.Domain.Diagnostics.StartupMeasurements.Enabled)

@@ -65,7 +65,7 @@ namespace VPlayer
 
       Kernel.Load<VPlayerNinjectModule>();
 
-      var benchmarkDirectory = Environment.GetEnvironmentVariable("VPLAYER_BENCHMARK_DIRECTORY");
+      var benchmarkDirectory = Environment.GetEnvironmentVariable(AudioDatabaseContext.BenchmarkDirectoryVariable);
       if (!string.IsNullOrWhiteSpace(benchmarkDirectory))
         Kernel.Rebind<ISettingsProvider>().To<SettingsProvider>().InSingletonScope()
           .WithConstructorArgument("settingsPath", Path.Combine(Path.GetFullPath(benchmarkDirectory), "settings", "settings.txt"));
@@ -114,6 +114,7 @@ namespace VPlayer
       if (SaveWindowPosition)
         shellPosition = new SaveWindowsPositionFunction(window);
       ShellWindowStartup.Attach(window, SplashScreenManager.CloseActualSplashScreen);
+      ScheduleMonthlyDatabaseSnapshot(window);
       SplashScreenManager.AddProgress(25);
       if (StartupMeasurements.Enabled)
       {
@@ -349,6 +350,58 @@ namespace VPlayer
       keyListener.HookKeyboard();
 
       LoadSettings();
+    }
+
+    #endregion
+
+    #region CreateMonthlyDatabaseSnapshot
+
+    private static readonly TimeSpan SnapshotDelayAfterStartup = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// Runs the monthly database snapshot once the window has been shown and the player is in use,
+    /// on a low-priority background thread, so it never slows startup or playback.
+    /// </summary>
+    private void ScheduleMonthlyDatabaseSnapshot(Window window)
+    {
+      // Benchmarks and tests run against their own fixture databases.
+      if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(AudioDatabaseContext.BenchmarkDirectoryVariable)))
+        return;
+
+      EventHandler rendered = null;
+      rendered = (sender, args) =>
+      {
+        window.ContentRendered -= rendered;
+
+        new Thread(CreateMonthlyDatabaseSnapshot)
+        {
+          IsBackground = true,
+          Priority = ThreadPriority.Lowest,
+          Name = "Monthly database snapshot"
+        }.Start();
+      };
+      window.ContentRendered += rendered;
+    }
+
+    private void CreateMonthlyDatabaseSnapshot()
+    {
+      ILogger logger = null;
+
+      try
+      {
+        Thread.Sleep(SnapshotDelayAfterStartup);
+
+        logger = Kernel.TryGet<ILogger>();
+
+        var snapshot = DatabaseSnapshots.EnsureMonthlySnapshot(AudioDatabaseContext.DatabaseDirectory, DateTime.Now);
+        if (snapshot != null)
+          logger?.Log(MessageType.Success, $"Monthly database snapshot created {snapshot}", logToFile: true);
+      }
+      catch (Exception exception)
+      {
+        // A failed snapshot must never disturb the player; the next start tries again.
+        try { logger?.Log(exception); } catch { }
+      }
     }
 
     #endregion

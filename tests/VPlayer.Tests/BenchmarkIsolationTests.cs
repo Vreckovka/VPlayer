@@ -12,18 +12,18 @@ namespace VPlayer.Tests
     [Fact]
     public void BenchmarkProfileUsesItsOwnDatabasePath()
     {
-      var prior=Environment.GetEnvironmentVariable("VPLAYER_BENCHMARK_DIRECTORY");
+      var prior=Environment.GetEnvironmentVariable(AudioDatabaseContext.BenchmarkDirectoryVariable);
       var root=Path.GetFullPath(Path.Combine(Path.GetTempPath(),"VPlayerProfile-"+Guid.NewGuid()));
       try
       {
-        Environment.SetEnvironmentVariable("VPLAYER_BENCHMARK_DIRECTORY",root);
+        Environment.SetEnvironmentVariable(AudioDatabaseContext.BenchmarkDirectoryVariable,root);
         using var context=new AudioDatabaseContext();
-        Assert.Equal(Path.Combine(root,"VPlayerDatabase.db"),context.Database.GetDbConnection().DataSource);
-        Assert.False(File.Exists(Path.Combine(root,"VPlayerDatabase.db")));
+        Assert.Equal(Path.Combine(root,AudioDatabaseContext.DatabaseFileName),context.Database.GetDbConnection().DataSource);
+        Assert.False(File.Exists(Path.Combine(root,AudioDatabaseContext.DatabaseFileName)));
       }
       finally
       {
-        Environment.SetEnvironmentVariable("VPLAYER_BENCHMARK_DIRECTORY",prior);
+        Environment.SetEnvironmentVariable(AudioDatabaseContext.BenchmarkDirectoryVariable,prior);
         if(!root.StartsWith(Path.GetFullPath(Path.GetTempPath()),StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException();
         if(Directory.Exists(root)) Directory.Delete(root,true);
       }
