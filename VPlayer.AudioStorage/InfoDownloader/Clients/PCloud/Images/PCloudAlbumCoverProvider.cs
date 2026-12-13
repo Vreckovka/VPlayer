@@ -54,7 +54,7 @@ namespace VPlayer.AudioStorage.InfoDownloader.Clients.PCloud.Images
       {
         var stream = await cloudService.ReadFile(fileId.Value);
 
-        return stream.ToArray();
+        return stream?.ToArray();
       }
 
       return null;
