@@ -43,10 +43,8 @@ namespace VPlayer.Modularity.NinjectModules
           .WithConstructorArgument(ConfigurationManager.AppSettings["PCloudPath"])
           .OnActivation(x => x.Initilize()); ;
 
-        Kernel.Bind<IPCloudService>().To<VPlayerCloudService>()
-          .InSingletonScope()
-          .WithConstructorArgument(ConfigurationManager.AppSettings["PCloudPath"])
-          .OnActivation(x => x.Initilize());
+        // Share one instance: separate services would each log in and each ask for pCloud's verification code.
+        Kernel.Bind<IPCloudService>().ToMethod(context => context.Kernel.Get<IVPlayerCloudService>());
 
         using (VPLayer.Domain.Diagnostics.StartupMeasurements.Measure("Application / VPlayerCoreModule")) Kernel.Load<VPlayerCoreModule>();
 
