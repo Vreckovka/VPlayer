@@ -78,6 +78,8 @@ namespace VPlayer.Tests
       internal readonly TaskCompletionSource<bool> Release=new TaskCompletionSource<bool>();
       internal int Calls;
       internal LRCFileViewModel Replacement;
+      internal LRCFileViewModel LocalReplacement;
+      internal int LocalCalls;
       internal ControlledSong(Song model,SavedSongViewFixture fixture):base(fixture.Events,fixture.Albums,fixture.Artists,
         fixture.Downloader,fixture.Cloud,model,fixture.Logger,fixture.Storage,fixture.Windows,fixture.Factory,fixture.Lyrics)
       {
@@ -92,6 +94,12 @@ namespace VPlayer.Tests
       {
         Calls++;await Release.Task;
         if(Replacement!=null)LRCFile=Replacement;
+      }
+      protected override Task LoadLRCFromLocal()
+      {
+        LocalCalls++;
+        if(LocalReplacement!=null)LRCFile=LocalReplacement;
+        return Task.CompletedTask;
       }
     }
     [Fact]
@@ -117,6 +125,19 @@ namespace VPlayer.Tests
       var pending=view.TryToRefreshUpdateLyrics();
       Assert.Equal(1,view.Calls);Assert.Equal(text,view.Lyrics);
       view.Release.SetResult(true);Assert.True(await pending);Assert.Equal(text,view.Lyrics);
+    }
+    [Fact]
+    public async Task LocalSynchronizedLyricsWinOverCachedText()
+    {
+      using var fixture=new SavedSongViewFixture();
+      var text=new string('x',1000);
+      var model=new Song {ItemModel=new SoundItem {Id=8,IsAutomaticLyricsFindEnabled=true},Chartlyrics_Lyric=text};
+      var view=new ControlledSong(model,fixture){LocalReplacement=LyricsAnimationFixture.Create(100)};
+      view.Release.SetResult(true);
+      Assert.True(await view.TryToRefreshUpdateLyrics());
+      Assert.Equal(1,view.Calls);Assert.Equal(1,view.LocalCalls);
+      Assert.Same(view.LocalReplacement,view.LRCFile);
+      Assert.Same(view.LocalReplacement,view.LyricsObject);
     }
     [Fact]
     public void ManualRefreshCommandCanReplaceACachedTimeline()=>Sta.Run(()=>

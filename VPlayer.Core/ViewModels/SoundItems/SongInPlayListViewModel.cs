@@ -568,7 +568,7 @@ namespace VPlayer.Core.ViewModels.SoundItems
 
     #region LoadLRCFromLocal
 
-    private async Task LoadLRCFromLocal()
+    protected virtual async Task LoadLRCFromLocal()
     {
       if (!string.IsNullOrEmpty(Model.Source))
       {
@@ -697,6 +697,10 @@ namespace VPlayer.Core.ViewModels.SoundItems
         {
           await LoadLRCFromPCloud();
 
+          // Synchronized lyrics saved on this PC beat plain text, whether that text is cached or stored in pCloud.
+          if (LRCFile == null)
+            await LoadLRCFromLocal();
+
           if (LRCFile == null)
           {
             if (string.IsNullOrEmpty(Lyrics))
@@ -720,9 +724,6 @@ namespace VPlayer.Core.ViewModels.SoundItems
             LRCFile.OnApplyPernamently();
           }
         }
-
-        if (LRCFile == null)
-          await LoadLRCFromLocal();
 
         if (LRCFile == null)
           LoadLRCFromEnitityLyrics();
