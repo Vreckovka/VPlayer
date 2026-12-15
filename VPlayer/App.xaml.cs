@@ -115,6 +115,7 @@ namespace VPlayer
         shellPosition = new SaveWindowsPositionFunction(window);
       ShellWindowStartup.Attach(window, SplashScreenManager.CloseActualSplashScreen);
       ScheduleMonthlyDatabaseSnapshot(window);
+      ScheduleLocalLyricsUpload(window);
       SplashScreenManager.AddProgress(25);
       if (StartupMeasurements.Enabled)
       {
@@ -379,6 +380,21 @@ namespace VPlayer
           Priority = ThreadPriority.Lowest,
           Name = "Monthly database snapshot"
         }.Start();
+      };
+      window.ContentRendered += rendered;
+    }
+
+    private void ScheduleLocalLyricsUpload(Window window)
+    {
+      // Benchmarks and tests must not touch the user's pCloud.
+      if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(AudioDatabaseContext.BenchmarkDirectoryVariable)))
+        return;
+
+      EventHandler rendered = null;
+      rendered = (sender, args) =>
+      {
+        window.ContentRendered -= rendered;
+        Kernel.Get<VPlayer.AudioStorage.InfoDownloader.Clients.PCloud.LocalLyricsUploader>().Start("C:\\Lyrics");
       };
       window.ContentRendered += rendered;
     }

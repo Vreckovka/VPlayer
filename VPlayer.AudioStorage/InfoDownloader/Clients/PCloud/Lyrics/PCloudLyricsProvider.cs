@@ -18,7 +18,7 @@ namespace VPlayer.AudioStorage.InfoDownloader.Clients.PCloud
     private readonly IWindowManager windowManager;
     private readonly IPCloudProvider pCloudProvider;
 
-    private long lyricsFolderId = 1302392188;
+    internal const long lyricsFolderId = 1302392188;
 
     private string lrcExtension = ".lrc";
 

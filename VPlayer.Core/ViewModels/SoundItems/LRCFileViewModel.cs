@@ -303,6 +303,8 @@ namespace VPlayer.Core.ViewModels.SoundItems
       {
 
         Model.Lines.ForEach(x => x.Timestamp += TimeSpan.FromMilliseconds(TimeAdjustment));
+        // The lines contain the offset from here on. Keeping it would apply it again when a failed save is repeated.
+        TimeAdjustment = 0;
         InvalidateTimeline();
 
         VSynchronizationContext.PostOnUIThread(() => { IsLoading = true; UpdateStatus = null; });
@@ -319,12 +321,11 @@ namespace VPlayer.Core.ViewModels.SoundItems
         VSynchronizationContext.PostOnUIThread(() =>
         {
           UpdateStatus = result;
+          LinesView.Where(x => x != null).ForEach(x => x.RaiseNotification());
 
           if (UpdateStatus == true)
           {
-            LinesView.Where(x => x != null).ForEach(x => x.RaiseNotification());
             Provider = LRCProviders.PCloud;
-            TimeAdjustment = 0;
           }
         });
       }

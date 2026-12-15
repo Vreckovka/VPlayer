@@ -32,6 +32,7 @@ namespace VPlayer.AudioStorage.Modularity.NinjectModules
 
       Kernel.BindToSelf<GoogleDriveLrcProvider>().InSingletonScope();
       Kernel.BindToSelf<PCloudLyricsProvider>().InSingletonScope();
+      Kernel.Bind<LocalLyricsUploader>().ToSelf().InSingletonScope();
       Kernel.BindToSelf<AudioInfoDownloader>().InSingletonScope();
 
       Kernel.Bind<ICSFDWebsiteScrapper>().To<CSFDWebsiteScrapper>().InSingletonScope();

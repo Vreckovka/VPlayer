@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
 using VCore.WPF;
@@ -72,6 +73,17 @@ namespace VPlayer.Tests
       view.LRCFile=timeline;
       Assert.True(await view.TryToRefreshUpdateLyrics(forceRefresh:true));
       Assert.Same(timeline,view.LRCFile);
+    }
+    [Fact]
+    public void RepeatingAFailedSaveAppliesTheTimeOffsetOnce()
+    {
+      var lyrics = LyricsTests.Create(0, 10, 20);
+      lyrics.TimeAdjustment = 1500;
+      // Without a title neither pCloud nor the local folder accepts the lyrics.
+      lyrics.OnApplyPernamently();
+      lyrics.OnApplyPernamently();
+      Assert.Equal(0, lyrics.TimeAdjustment);
+      Assert.Equal(new[] {1.5, 11.5, 21.5}, lyrics.Model.Lines.Select(x => x.Timestamp.Value.TotalSeconds));
     }
     private sealed class ControlledSong : SongInPlayListViewModel
     {
